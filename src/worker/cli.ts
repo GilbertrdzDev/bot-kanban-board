@@ -10,9 +10,9 @@ export function configureCliCache(storage: StorageApi, report: (e: unknown) => v
 }
 import { execFile } from 'node:child_process'
 import { constants } from 'node:fs'
-import { access } from 'node:fs/promises'
+import { access, stat } from 'node:fs/promises'
 import { homedir } from 'node:os'
-import { delimiter, join } from 'node:path'
+import { delimiter, join, win32 } from 'node:path'
 import { promisify } from 'node:util'
 import type { Source } from '../core/model'
 
@@ -26,7 +26,7 @@ const sessionKeys = [
 ]
 type Binary = 'orca' | 'gh'
 
-async function binaryPath(binary: Binary, configured: string): Promise<string> {
+export async function binaryPath(binary: Binary, configured: string): Promise<string> {
   const config = process.env.XDG_CONFIG_HOME || join(homedir(), '.config')
   const dirs = [
     ...(process.env.PATH || '').split(delimiter).filter(Boolean),
@@ -35,10 +35,24 @@ async function binaryPath(binary: Binary, configured: string): Promise<string> {
     '/opt/homebrew/bin',
     '/usr/local/bin',
   ]
-  const paths = configured ? [configured] : dirs.map((dir) => join(dir, binary))
+  // execFile launches native executables without a shell. On Windows, look for .exe
+  // rather than extensionless files or .cmd shims, and ignore relative PATH entries.
+  const windowsInstall =
+    binary === 'orca'
+      ? process.env.LOCALAPPDATA && win32.join(process.env.LOCALAPPDATA, 'Programs', 'orca', 'resources', 'bin')
+      : process.env.ProgramFiles && win32.join(process.env.ProgramFiles, 'GitHub CLI')
+  const paths = configured
+    ? [configured]
+    : process.platform === 'win32'
+      ? [...(process.env.PATH || '').split(win32.delimiter), ...(windowsInstall ? [windowsInstall] : [])]
+          .map((dir) => dir.replace(/^"(.*)"$/, '$1'))
+          .filter((dir) => /^(?:[a-z]:[\\/]|\\\\)/i.test(dir))
+          .map((dir) => win32.join(dir, `${binary}.exe`))
+      : dirs.map((dir) => join(dir, binary))
   for (const path of paths) {
     try {
       await access(path, constants.X_OK)
+      if (!(await stat(path)).isFile()) continue
       return path
     } catch {
       continue

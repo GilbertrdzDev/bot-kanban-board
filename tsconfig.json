@@ -2,6 +2,8 @@
   "extends": "./.orca/types/tsconfig.json",
   "compilerOptions": {
     "strict": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "preserveSymlinks": false,
     "noUncheckedIndexedAccess": true,
     "noEmit": true,
     "skipLibCheck": true,

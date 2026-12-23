@@ -6,7 +6,7 @@ See your Orca bots’ Items alongside the GitHub pull requests they are working 
 
 ## Install and first run
 
-Install **Bot Kanban Board** from the Orca desktop plugin page (macOS or Linux, Orca 1.4.274 or later). For a local checkout, run `orca plugin install . --json` and follow its approval instructions. Install the Orca and GitHub CLIs, sign in to GitHub with `gh auth login`, and make sure the Orca desktop session can see your bots.
+Install **Bot Kanban Board** from the Orca desktop plugin page (macOS or Linux, Orca 1.4.274 or later). This fork additionally discovers the native Windows `orca.exe` and `gh.exe` binaries from absolute PATH directories or their standard installation locations. For a local checkout, run `orca plugin install . --json` and follow its approval instructions. Install the Orca and GitHub CLIs, sign in to GitHub with `gh auth login`, and make sure the Orca desktop session can see your bots.
 
 Choose **Open Bot Kanban Board** from the command palette or click **Needs you** in the status bar. The plugin creates and opens a **Board.botkanban** editor in a hidden utility project. To explore without live data, enable **Demo data** in Orca’s plugin settings and restart the plugin. On a demo-only first run, follow the setup message to add the board folder.
 
@@ -48,6 +48,7 @@ Orca’s `PLUGIN_HOST_API` has no `bots.*` method, so `orca.host.call('bots.item
 - **GitHub unavailable.** The board keeps the previous data and reports the retry time. On first load, use **Try again** to read immediately. For an authentication error, sign in with `gh auth login` in your desktop account. For a missing executable, set the GitHub CLI path in Orca’s plugin settings.
 - **Rate limit reached.** Wait for the time shown. The worker uses GitHub’s reset or retry header when available and otherwise waits six minutes.
 - **A remote bot is missing.** Check the computer status in Filters and reconnect the paired computer. A remote photo read briefly opens a terminal in the bot’s workspace. Initials appear until a verified photo is available.
+- **Historical dispatches without a title.** The board keeps the Item and uses the matching live worker title when available, or `Untitled worker` otherwise. No bot data is changed.
 - **A bot session cannot read live data.** Open the board from your own desktop session.
 - **A PR or patch is missing.** Open-PR search stops after five pages of 40, and merged search reads the first 40 results. The files API returns up to 3,000 files. Large or binary files may have no patch. Follow the GitHub link in the drawer for the full change.
 

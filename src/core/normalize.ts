@@ -104,10 +104,10 @@ export function workspaces(data: unknown, computer: string): Workspace[] {
       home: !w.hostId || w.hostId === 'local' ? (w.botHome === true ? opt(w.path) : opt(w.botHome)) : null,
     }))
 }
-function worker(w: Record<string, unknown>): Worker {
+function worker(w: Record<string, unknown>, title: string): Worker {
   const r = nested(w.report)
   return {
-    title: str(w, 'title'),
+    title,
     state: opt(w.state),
     ref: opt(w.dispatchId) ?? opt(w.ref),
     workspace: opt(w.workspace),
@@ -116,7 +116,9 @@ function worker(w: Record<string, unknown>): Worker {
   }
 }
 export function workers(data: unknown) {
-  return rows(obj(data).items).map(obj).map(worker)
+  return rows(obj(data).items)
+    .map(obj)
+    .map((w) => worker(w, str(w, 'title')))
 }
 export function items(
   data: unknown,
@@ -156,9 +158,12 @@ export function items(
       const dispatches = links
         .filter((l) => l.kind === 'dispatch')
         .sort((a, b) => Number(a.settledAt ?? a.startedAt ?? 0) - Number(b.settledAt ?? b.startedAt ?? 0))
-        .map(worker)
-        .map((w) => {
-          const active = live.find((a) => a.ref && a.ref === w.ref)
+        .map((link) => {
+          const ref = opt(link.dispatchId) ?? opt(link.ref)
+          const active = live.find((a) => a.ref && a.ref === ref)
+          // Historical dispatch links may no longer have a title. Keep the Item and its original reference.
+          const title = opt(link.title) ?? active?.title ?? 'Untitled worker'
+          const w = worker(link, title)
           return { ...w, state: active?.state ?? w.state, workspace: active?.workspace ?? w.workspace }
         })
       return [

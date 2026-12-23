@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import sample from './fixtures/board.json'
-import { botOwners, bots, unpairedComputers, items, pullRequest } from '../src/core/normalize'
+import { botOwners, bots, unpairedComputers, items, pullRequest, workers } from '../src/core/normalize'
 import { githubRepo, mapPrs, owners } from '../src/core/map-prs'
 import { allView, buildBoard, toggleSelection as toggleBot } from '../src/core/board'
 import { botKey, type Bot, type Computer, type Workspace } from '../src/core/model'
@@ -171,4 +171,39 @@ it('reads decision replies and excludes structured PR link metadata from mapping
   )
   expect(i?.options).toEqual(['North'])
   expect(i?.text).not.toContain('sample#1')
+})
+
+it('retains active and closed Items when historical dispatch titles are absent', () => {
+  const [active, closed] = items(
+    {
+      items: [
+        sample.item,
+        {
+          ...sample.item,
+          number: 8,
+          status: 'done',
+          closedAt: Date.now(),
+          links: [
+            { kind: 'dispatch', ref: 'retired', title: null, state: 'completed' },
+            { kind: 'dispatch', ref: 'live' },
+            { kind: 'dispatch', ref: 'named', title: 'Original title' },
+          ],
+        },
+      ],
+    },
+    bot,
+    [
+      { title: 'Recovered title', ref: 'live', state: 'running', workspace: 'ws', subject: null, body: null },
+      { title: 'Other title', ref: 'named', state: 'completed', workspace: null, subject: null, body: null },
+    ],
+  )
+  expect(active?.number).toBe(sample.item.number)
+  expect(closed?.number).toBe(8)
+  expect(closed?.workers).toMatchObject([
+    { title: 'Untitled worker', ref: 'retired', state: 'completed' },
+    { title: 'Recovered title', ref: 'live', state: 'running', workspace: 'ws' },
+    { title: 'Original title', ref: 'named' },
+  ])
+  expect(() => items({ items: [{ ...sample.item, title: null }] }, bot, [])).toThrow('Missing string: title')
+  expect(() => workers({ items: [{ title: null }] })).toThrow('Missing string: title')
 })
